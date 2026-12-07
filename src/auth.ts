@@ -9,9 +9,18 @@ const credentialsSchema = z.object({
   password: z.string().min(1),
 });
 
+const isProd = process.env.NODE_ENV === "production";
+
 export const { handlers, auth, signIn, signOut } = NextAuth({
+  // Vercel / reverse proxies: trust Host header when AUTH_URL is set correctly.
   trustHost: true,
-  session: { strategy: "jwt" },
+  secret: process.env.AUTH_SECRET ?? process.env.NEXTAUTH_SECRET,
+  session: {
+    strategy: "jwt",
+    maxAge: 60 * 60 * 24 * 14, // 14 days
+  },
+  // Auth.js sets Secure / HttpOnly cookies automatically when NODE_ENV=production
+  // and the request is HTTPS (Vercel). Do not override cookie names unless needed.
   pages: {
     signIn: "/login",
   },
@@ -62,6 +71,19 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
         session.user.id = token.sub;
       }
       return session;
+    },
+  },
+  // Never expose debug logs or sensitive Auth.js dumps in production.
+  debug: !isProd && process.env.AUTH_DEBUG === "true",
+  logger: {
+    error(error) {
+      // Log message only — avoid dumping full error objects that may include headers/secrets.
+      console.error("[auth]", error instanceof Error ? error.message : "error");
+    },
+    warn(code) {
+      if (!isProd) {
+        console.warn("[auth]", code);
+      }
     },
   },
 });
