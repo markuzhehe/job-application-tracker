@@ -83,7 +83,14 @@ export default async function DashboardPage() {
               <tbody>
                 {recent.map((app) => (
                   <tr key={app.id}>
-                    <td>{app.roleTitle}</td>
+                    <td>
+                      <Link
+                        className="table-link"
+                        href={`/applications/${app.id}`}
+                      >
+                        {app.roleTitle}
+                      </Link>
+                    </td>
                     <td>{app.company.name}</td>
                     <td>
                       <span className="badge">{app.status}</span>

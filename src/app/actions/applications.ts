@@ -225,9 +225,7 @@ export async function transitionApplicationStatusAction(
   });
 
   revalidateApplicationPaths(application.id);
-  return {
-    success: `Status updated: ${application.status} → ${toStatus}.`,
-  };
+  redirect(`/applications/${application.id}`);
 }
 
 export async function deleteApplicationAction(
