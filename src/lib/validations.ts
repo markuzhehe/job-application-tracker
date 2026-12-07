@@ -66,7 +66,8 @@ export const statusTransitionSchema = z.object({
     "Rejected",
     "Withdrawn",
   ]),
-  appliedAt: z.string().optional().or(z.literal("")),
+  // Absent date inputs arrive as null from FormData.get (Applied → Screening and later).
+  appliedAt: z.string().nullish().or(z.literal("")),
 });
 
 export const interviewLogSchema = z.object({
