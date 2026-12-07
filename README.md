@@ -82,8 +82,12 @@ Server actions enforce a strict forward path (no skips):
 
 Logic lives in `src/lib/status-workflow.ts` and `transitionApplicationStatusAction`.
 
+## Interview logs & metrics
+
+- Log interviews from an application detail page (`createInterviewLogAction`).
+- Create + optional status advance run in a Prisma interactive `$transaction` that locks the owned `applications` row with parameterized `SELECT … FOR UPDATE`.
+- Dashboard metrics (`src/lib/metrics.ts`) use Prisma `groupBy` / `findMany` only: counts per status and average days from `applied_at` to the first interview log.
+
 ## Intentionally later
 
-- Interview log transactional writes
-- Richer dashboard aggregations / averages
 - Production Vercel/CI wiring and security checklist
