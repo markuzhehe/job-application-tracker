@@ -1,38 +1,38 @@
 import Link from "next/link";
 import { prisma } from "@/lib/prisma";
+import { getDashboardMetrics } from "@/lib/metrics";
 import { requireUserId } from "@/lib/session";
+
+function formatAvgDays(value: number | null): string {
+  if (value === null) return "—";
+  return `${value.toFixed(1)} days`;
+}
 
 export default async function DashboardPage() {
   const userId = await requireUserId();
 
-  const [applicationCount, companyCount, contactCount, byStatus, recent] =
-    await Promise.all([
-      prisma.application.count({ where: { userId } }),
-      prisma.company.count({ where: { userId } }),
-      prisma.contact.count({ where: { userId } }),
-      prisma.application.groupBy({
-        by: ["status"],
-        where: { userId },
-        _count: { _all: true },
-      }),
-      prisma.application.findMany({
-        where: { userId },
-        include: { company: { select: { name: true } } },
-        orderBy: { updatedAt: "desc" },
-        take: 5,
-      }),
-    ]);
-
-  const statusMap = Object.fromEntries(
-    byStatus.map((row) => [row.status, row._count._all]),
-  );
+  const [metrics, recent] = await Promise.all([
+    getDashboardMetrics(userId),
+    prisma.application.findMany({
+      where: { userId },
+      include: {
+        company: { select: { name: true } },
+        _count: { select: { interviewLogs: true } },
+      },
+      orderBy: { updatedAt: "desc" },
+      take: 5,
+    }),
+  ]);
 
   return (
     <>
       <div className="page-header">
         <div>
           <h1>Dashboard</h1>
-          <p>Your owned applications, companies, and contacts.</p>
+          <p>
+            Ownership-scoped counts, status breakdown, and average time to first
+            interview.
+          </p>
         </div>
         <div className="actions-row">
           <Link className="btn btn-primary" href="/applications/new">
@@ -46,25 +46,58 @@ export default async function DashboardPage() {
 
       <section className="stats" aria-label="Totals">
         <div className="stat">
-          <strong>{applicationCount}</strong>
+          <strong>{metrics.applicationCount}</strong>
           <span>Applications</span>
         </div>
         <div className="stat">
-          <strong>{companyCount}</strong>
+          <strong>{metrics.companyCount}</strong>
           <span>Companies</span>
         </div>
         <div className="stat">
-          <strong>{contactCount}</strong>
+          <strong>{metrics.contactCount}</strong>
           <span>Contacts</span>
         </div>
         <div className="stat">
-          <strong>{statusMap.Interviewing ?? 0}</strong>
-          <span>Interviewing</span>
+          <strong>{metrics.interviewLogCount}</strong>
+          <span>Interview logs</span>
+        </div>
+        <div className="stat">
+          <strong>{formatAvgDays(metrics.averageDaysToFirstInterview)}</strong>
+          <span>
+            Avg to first interview
+            {metrics.appsWithFirstInterview
+              ? ` (${metrics.appsWithFirstInterview} apps)`
+              : ""}
+          </span>
         </div>
       </section>
 
       <section className="panel" style={{ marginTop: "1rem" }}>
-        <h2 style={{ marginTop: 0, fontSize: "1.1rem" }}>Recent applications</h2>
+        <h2 className="section-title">Applications by status</h2>
+        <div className="table-wrap">
+          <table className="data">
+            <thead>
+              <tr>
+                <th>Status</th>
+                <th>Count</th>
+              </tr>
+            </thead>
+            <tbody>
+              {metrics.countsByStatus.map((row) => (
+                <tr key={row.status}>
+                  <td>
+                    <span className="badge">{row.status}</span>
+                  </td>
+                  <td>{row.count}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <section className="panel" style={{ marginTop: "1rem" }}>
+        <h2 className="section-title">Recent applications</h2>
         {recent.length === 0 ? (
           <p className="empty">
             No applications yet. Create a company, then add an application.
@@ -77,6 +110,7 @@ export default async function DashboardPage() {
                   <th>Role</th>
                   <th>Company</th>
                   <th>Status</th>
+                  <th>Interviews</th>
                   <th>Updated</th>
                 </tr>
               </thead>
@@ -95,6 +129,7 @@ export default async function DashboardPage() {
                     <td>
                       <span className="badge">{app.status}</span>
                     </td>
+                    <td>{app._count.interviewLogs}</td>
                     <td className="muted">
                       {app.updatedAt.toLocaleDateString()}
                     </td>

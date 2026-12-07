@@ -68,3 +68,28 @@ export const statusTransitionSchema = z.object({
   ]),
   appliedAt: z.string().optional().or(z.literal("")),
 });
+
+export const interviewLogSchema = z.object({
+  applicationId: z.string().min(1, "Application is required"),
+  occurredAt: z.string().min(1, "Occurred at is required"),
+  stage: z.string().trim().min(1, "Stage is required").max(200),
+  outcome: z.string().trim().max(200).optional().or(z.literal("")),
+  notes: z.string().trim().max(5000).optional().or(z.literal("")),
+  /**
+   * Optional status advance performed in the same transaction as the log insert.
+   * Empty string means "do not change status".
+   */
+  advanceToStatus: z
+    .enum([
+      "",
+      "Draft",
+      "Applied",
+      "Screening",
+      "Interviewing",
+      "Offer",
+      "Accepted",
+      "Rejected",
+      "Withdrawn",
+    ])
+    .optional(),
+});

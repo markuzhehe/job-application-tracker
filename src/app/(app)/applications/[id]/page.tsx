@@ -2,6 +2,8 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { deleteApplicationAction } from "@/app/actions/applications";
 import { ConfirmDeleteForm } from "@/components/confirm-delete-form";
+import { InterviewLogForm } from "@/components/interview-log-form";
+import { InterviewLogList } from "@/components/interview-log-list";
 import { StatusTransitionForm } from "@/components/status-transition-form";
 import { prisma } from "@/lib/prisma";
 import { requireUserId } from "@/lib/session";
@@ -24,6 +26,10 @@ export default async function ApplicationDetailPage({ params }: PageProps) {
     include: {
       company: { select: { id: true, name: true } },
       contact: { select: { id: true, name: true, email: true } },
+      interviewLogs: {
+        where: { userId },
+        orderBy: { occurredAt: "desc" },
+      },
     },
   });
 
@@ -119,8 +125,8 @@ export default async function ApplicationDetailPage({ params }: PageProps) {
               <dd>{application.source ?? "—"}</dd>
             </div>
             <div className="detail-item">
-              <dt>Updated</dt>
-              <dd>{application.updatedAt.toLocaleString()}</dd>
+              <dt>Interview logs</dt>
+              <dd>{application.interviewLogs.length}</dd>
             </div>
           </dl>
           {application.notes ? (
@@ -148,6 +154,18 @@ export default async function ApplicationDetailPage({ params }: PageProps) {
             />
           </div>
         </div>
+      </div>
+
+      <section className="panel" style={{ marginTop: "1rem" }}>
+        <h2 className="section-title">Interview history</h2>
+        <InterviewLogList logs={application.interviewLogs} />
+      </section>
+
+      <div style={{ marginTop: "1rem" }}>
+        <InterviewLogForm
+          applicationId={application.id}
+          currentStatus={application.status}
+        />
       </div>
     </>
   );
