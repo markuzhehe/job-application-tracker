@@ -1,0 +1,125 @@
+// Job Application Tracker — Neon-ready PostgreSQL schema
+//
+// Uniqueness choice for applications:
+// UNIQUE(user_id, company_id, role_title) — company_id references a
+// user-owned Company row, so "company identity" is the owner's company
+// record (not a global company name). Same company name under two users
+// can coexist; one user cannot create two apps for the same company+role.
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum ApplicationStatus {
+  Draft
+  Applied
+  Screening
+  Interviewing
+  Offer
+  Accepted
+  Rejected
+  Withdrawn
+}
+
+model User {
+  id           String   @id @default(cuid())
+  email        String   @unique
+  passwordHash String   @map("password_hash")
+  name         String?
+  createdAt    DateTime @default(now()) @map("created_at")
+  updatedAt    DateTime @updatedAt @map("updated_at")
+
+  companies     Company[]
+  contacts      Contact[]
+  applications  Application[]
+  interviewLogs InterviewLog[]
+
+  @@map("users")
+}
+
+model Company {
+  id        String   @id @default(cuid())
+  userId    String   @map("user_id")
+  name      String
+  website   String?
+  notes     String?
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  user         User          @relation(fields: [userId], references: [id], onDelete: Cascade)
+  contacts     Contact[]
+  applications Application[]
+
+  @@index([userId])
+  @@unique([userId, name])
+  @@map("companies")
+}
+
+model Contact {
+  id        String   @id @default(cuid())
+  userId    String   @map("user_id")
+  companyId String   @map("company_id")
+  name      String
+  email     String?
+  phone     String?
+  role      String?
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  user         User          @relation(fields: [userId], references: [id], onDelete: Cascade)
+  company      Company       @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  applications Application[]
+
+  @@index([userId])
+  @@index([companyId])
+  @@map("contacts")
+}
+
+model Application {
+  id        String            @id @default(cuid())
+  userId    String            @map("user_id")
+  companyId String            @map("company_id")
+  contactId String?           @map("contact_id")
+  roleTitle String            @map("role_title")
+  status    ApplicationStatus @default(Draft)
+  appliedAt DateTime?         @map("applied_at")
+  source    String?
+  notes     String?
+  createdAt DateTime          @default(now()) @map("created_at")
+  updatedAt DateTime          @updatedAt @map("updated_at")
+
+  user          User           @relation(fields: [userId], references: [id], onDelete: Cascade)
+  company       Company        @relation(fields: [companyId], references: [id], onDelete: Restrict)
+  contact       Contact?       @relation(fields: [contactId], references: [id], onDelete: SetNull)
+  interviewLogs InterviewLog[]
+
+  @@unique([userId, companyId, roleTitle], name: "applications_user_company_role_key")
+  @@index([userId])
+  @@index([companyId])
+  @@index([status])
+  @@map("applications")
+}
+
+model InterviewLog {
+  id            String   @id @default(cuid())
+  userId        String   @map("user_id")
+  applicationId String   @map("application_id")
+  occurredAt    DateTime @map("occurred_at")
+  stage         String
+  outcome       String?
+  notes         String?
+  createdAt     DateTime @default(now()) @map("created_at")
+  updatedAt     DateTime @updatedAt @map("updated_at")
+
+  user        User        @relation(fields: [userId], references: [id], onDelete: Cascade)
+  application Application @relation(fields: [applicationId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@index([applicationId])
+  @@map("interview_logs")
+}
