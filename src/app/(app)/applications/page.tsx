@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { prisma } from "@/lib/prisma";
 import { requireUserId } from "@/lib/session";
+import { isTerminalStatus } from "@/lib/status-workflow";
 
 export default async function ApplicationsPage() {
   const userId = await requireUserId();
@@ -19,8 +20,8 @@ export default async function ApplicationsPage() {
         <div>
           <h1>Applications</h1>
           <p>
-            Status workflow UI comes later. New applications start as{" "}
-            <strong>Draft</strong>.
+            Strict path: Draft → Applied → Screening → Interviewing → Offer →
+            Accepted | Rejected | Withdrawn
           </p>
         </div>
         <Link className="btn btn-primary" href="/applications/new">
@@ -30,7 +31,10 @@ export default async function ApplicationsPage() {
 
       <section className="panel">
         {applications.length === 0 ? (
-          <p className="empty">No applications yet.</p>
+          <p className="empty">
+            No applications yet.{" "}
+            <Link href="/applications/new">Create one</Link>.
+          </p>
         ) : (
           <div className="table-wrap">
             <table className="data">
@@ -40,19 +44,42 @@ export default async function ApplicationsPage() {
                   <th>Company</th>
                   <th>Contact</th>
                   <th>Status</th>
-                  <th>Source</th>
+                  <th>Applied</th>
+                  <th></th>
                 </tr>
               </thead>
               <tbody>
                 {applications.map((app) => (
                   <tr key={app.id}>
-                    <td>{app.roleTitle}</td>
+                    <td>
+                      <Link
+                        className="table-link"
+                        href={`/applications/${app.id}`}
+                      >
+                        {app.roleTitle}
+                      </Link>
+                    </td>
                     <td>{app.company.name}</td>
                     <td>{app.contact?.name ?? "—"}</td>
                     <td>
                       <span className="badge">{app.status}</span>
+                      {isTerminalStatus(app.status) ? (
+                        <span className="muted"> · terminal</span>
+                      ) : null}
                     </td>
-                    <td className="muted">{app.source ?? "—"}</td>
+                    <td className="muted">
+                      {app.appliedAt
+                        ? app.appliedAt.toLocaleDateString()
+                        : "—"}
+                    </td>
+                    <td>
+                      <Link
+                        className="btn btn-ghost"
+                        href={`/applications/${app.id}`}
+                      >
+                        Open
+                      </Link>
+                    </td>
                   </tr>
                 ))}
               </tbody>

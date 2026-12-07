@@ -47,7 +47,7 @@ Every domain row includes `user_id`. Server actions and list queries filter by t
    npm run dev
    ```
 
-   Open [http://localhost:3000](http://localhost:3000), register, then use Dashboard / Applications / Companies / Contacts stubs.
+   Open [http://localhost:3000](http://localhost:3000), register, then manage Applications / Companies / Contacts. Advance application status from each application’s detail page.
 
 ### Useful scripts
 
@@ -70,9 +70,20 @@ When deploying, set at least:
 
 Do not commit real secrets. `.env` is gitignored; only `.env.example` is tracked.
 
+## Status workflow
+
+Server actions enforce a strict forward path (no skips):
+
+`Draft → Applied → Screening → Interviewing → Offer → Accepted | Rejected | Withdrawn`
+
+- Moving to **Applied** requires `applied_at`
+- **Accepted**, **Rejected**, and **Withdrawn** are terminal (no further moves)
+- Illegal transitions return clear validation errors even if forced outside the UI
+
+Logic lives in `src/lib/status-workflow.ts` and `transitionApplicationStatusAction`.
+
 ## Intentionally later
 
-- Full status-transition engine and validation
 - Interview log transactional writes
-- Dashboard aggregations beyond the smoke counts
+- Richer dashboard aggregations / averages
 - Production Vercel/CI wiring and security checklist

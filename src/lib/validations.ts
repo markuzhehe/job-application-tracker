@@ -51,3 +51,20 @@ export const applicationSchema = z.object({
   source: z.string().trim().max(200).optional().or(z.literal("")),
   notes: z.string().trim().max(5000).optional().or(z.literal("")),
 });
+
+export const applicationUpdateSchema = applicationSchema;
+
+export const statusTransitionSchema = z.object({
+  applicationId: z.string().min(1),
+  toStatus: z.enum([
+    "Draft",
+    "Applied",
+    "Screening",
+    "Interviewing",
+    "Offer",
+    "Accepted",
+    "Rejected",
+    "Withdrawn",
+  ]),
+  appliedAt: z.string().optional().or(z.literal("")),
+});

@@ -24,7 +24,9 @@ export default async function ContactsPage() {
 
       <section className="panel">
         {contacts.length === 0 ? (
-          <p className="empty">No contacts yet.</p>
+          <p className="empty">
+            No contacts yet. <Link href="/contacts/new">Create one</Link>.
+          </p>
         ) : (
           <div className="table-wrap">
             <table className="data">
@@ -35,16 +37,32 @@ export default async function ContactsPage() {
                   <th>Role</th>
                   <th>Email</th>
                   <th>Phone</th>
+                  <th></th>
                 </tr>
               </thead>
               <tbody>
                 {contacts.map((contact) => (
                   <tr key={contact.id}>
-                    <td>{contact.name}</td>
+                    <td>
+                      <Link
+                        className="table-link"
+                        href={`/contacts/${contact.id}`}
+                      >
+                        {contact.name}
+                      </Link>
+                    </td>
                     <td>{contact.company.name}</td>
                     <td className="muted">{contact.role ?? "—"}</td>
                     <td className="muted">{contact.email ?? "—"}</td>
                     <td className="muted">{contact.phone ?? "—"}</td>
+                    <td>
+                      <Link
+                        className="btn btn-ghost"
+                        href={`/contacts/${contact.id}/edit`}
+                      >
+                        Edit
+                      </Link>
+                    </td>
                   </tr>
                 ))}
               </tbody>
