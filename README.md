@@ -7,7 +7,7 @@ Next.js App Router + TypeScript app for tracking job applications, companies, co
 - Next.js (App Router) + TypeScript
 - Prisma ORM + PostgreSQL (`DATABASE_URL`)
 - Auth.js credentials provider (`bcryptjs`)
-- Deploy target: Vercel (env wiring comes later)
+- Deploy target: Vercel (see Production below)
 
 ## Domain notes
 
@@ -60,15 +60,19 @@ Every domain row includes `user_id`. Server actions and list queries filter by t
 | `npm run db:generate` | Generate Prisma Client |
 | `npm run db:studio` | Prisma Studio |
 
-## Vercel (upcoming)
+## Production (Vercel)
 
-When deploying, set at least:
+Full checklist: [`docs/production.md`](docs/production.md).
 
-- `DATABASE_URL` — Neon connection string
-- `AUTH_SECRET` (and/or `NEXTAUTH_SECRET`)
-- `AUTH_URL` / `NEXTAUTH_URL` — your production URL
+**Env vars (Production):** `DATABASE_URL`, `AUTH_SECRET` (and `NEXTAUTH_SECRET`), `AUTH_URL` / `NEXTAUTH_URL` set to the public `https://…vercel.app` origin. Vercel sets `NODE_ENV=production` (no DEBUG-style client stack traces).
 
-Do not commit real secrets. `.env` is gitignored; only `.env.example` is tracked.
+**Continuous deploy:** connect the GitHub repo with Production Branch `main`, Root Directory `.`, Framework Next.js. Push to `main` → new Production deployment.
+
+**If the site returns plain-text `NOT_FOUND` / `x-vercel-error: NOT_FOUND`:** that is a Vercel platform miss (no deployment serving the domain), not an in-app route 404. Confirm Deployments → latest Production from `main` is **Ready**, Domains maps the hostname to that project, then hit `/api/health`.
+
+**Rollback:** Deployments → prior good deployment → Promote to Production.
+
+Do not commit real secrets. `.env` is gitignored; only `.env.example` is tracked. Rotate the Neon password if it was shared in chat.
 
 ## Status workflow
 
@@ -87,7 +91,3 @@ Logic lives in `src/lib/status-workflow.ts` and `transitionApplicationStatusActi
 - Log interviews from an application detail page (`createInterviewLogAction`).
 - Create + optional status advance run in a Prisma interactive `$transaction` that locks the owned `applications` row with parameterized `SELECT … FOR UPDATE`.
 - Dashboard metrics (`src/lib/metrics.ts`) use Prisma `groupBy` / `findMany` only: counts per status and average days from `applied_at` to the first interview log.
-
-## Intentionally later
-
-- Production Vercel/CI wiring and security checklist
