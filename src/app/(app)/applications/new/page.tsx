@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { createApplicationAction } from "@/app/actions/applications";
+import { ApplicationFormFields } from "@/components/application-form-fields";
 import { CreateForm } from "@/components/create-form";
 import { prisma } from "@/lib/prisma";
 import { requireUserId } from "@/lib/session";
@@ -24,7 +25,7 @@ export default async function NewApplicationPage() {
       <div className="page-header">
         <div>
           <h1>New application</h1>
-          <p>Creates a Draft application owned by your account.</p>
+          <p>Starts in Draft. Advance status from the detail page.</p>
         </div>
         <Link className="btn btn-secondary" href="/applications">
           Back
@@ -42,46 +43,10 @@ export default async function NewApplicationPage() {
             action={createApplicationAction}
             submitLabel="Create application"
           >
-            <label className="field">
-              <span>Company</span>
-              <select name="companyId" required defaultValue="">
-                <option value="" disabled>
-                  Select company
-                </option>
-                {companies.map((company) => (
-                  <option key={company.id} value={company.id}>
-                    {company.name}
-                  </option>
-                ))}
-              </select>
-            </label>
-
-            <label className="field">
-              <span>Contact (optional)</span>
-              <select name="contactId" defaultValue="">
-                <option value="">None</option>
-                {contacts.map((contact) => (
-                  <option key={contact.id} value={contact.id}>
-                    {contact.name}
-                  </option>
-                ))}
-              </select>
-            </label>
-
-            <label className="field">
-              <span>Role title</span>
-              <input name="roleTitle" required maxLength={200} />
-            </label>
-
-            <label className="field">
-              <span>Source</span>
-              <input name="source" maxLength={200} placeholder="LinkedIn, referral…" />
-            </label>
-
-            <label className="field">
-              <span>Notes</span>
-              <textarea name="notes" maxLength={5000} />
-            </label>
+            <ApplicationFormFields
+              companies={companies}
+              contacts={contacts}
+            />
           </CreateForm>
         )}
       </section>
